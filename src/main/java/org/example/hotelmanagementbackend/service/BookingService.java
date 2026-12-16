@@ -6,25 +6,16 @@ import org.example.hotelmanagementbackend.dao.RoomDao;
 import org.example.hotelmanagementbackend.dto.BookingDetailsInfo;
 import org.example.hotelmanagementbackend.entity.Booking;
 import org.example.hotelmanagementbackend.entity.Room;
+import org.example.hotelmanagementbackend.exception.RoomNotFoundException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
-
-/**
- * @Id
- *     @GeneratedValue(strategy = GenerationType.IDENTITY)
- *     private Integer id;
- *     private String customerName;
- *     private String roomName;
- *     private LocalDate checkInDate;
- *     private LocalDate checkOutDate;
- *     @Lob
- *     private byte[] imageBase64;
- */
 
 @Service
 @RequiredArgsConstructor
@@ -41,20 +32,44 @@ public class BookingService {
             LocalDate checkOutDate,
             MultipartFile imageBase64
     ) throws IOException {
-        Room room = getRoom(roomName);
+
+        // ၁။ ရက်စွဲ မှန်လား စစ် (validate dates)
+        if (!checkOutDate.isAfter(checkInDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Check-out date must be after check-in date");
+        }
+        if (checkInDate.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Check-in date cannot be in the past");
+        }
+
+        // ၂။ အခန်းကို lock ချပြီး ယူ (fetch the room and lock it)
+        Room room = roomDao.findByRoomNameForUpdate(roomName)
+                .orElseThrow(() -> new RoomNotFoundException(roomName));
+
+        // ၃။ ရက်ထပ်လား စစ် (overlap check)
+        if (bookingDao.existsOverlap(room.getId(), checkInDate, checkOutDate)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Room is already booked for these dates");
+        }
+
+        // ၄။ ပုံ မပါရင်လည်း crash မဖြစ်စေနဲ့ (image is optional)
+        byte[] receipt = (imageBase64 != null && !imageBase64.isEmpty())
+                ? imageBase64.getBytes() : null;
+
         Booking booking = new Booking(
                 customerName,
                 roomName,
                 checkInDate,
                 checkOutDate,
-                imageBase64.getBytes(),
+                receipt,
                 "Pending" // Default status
         );
         room.addBooking(booking);
-        return "%s booking successfully created".formatted(booking.getCustomerName(), roomName);
+        return "%s booking successfully created".formatted(customerName);
     }
 
-    public List<BookingDetailsInfo> findAllBookingDetailsInfo(){
+    public List<BookingDetailsInfo> findAllBookingDetailsInfo() {
         return bookingDao.findAllBookingsDetailsInfo();
     }
 
@@ -66,12 +81,7 @@ public class BookingService {
         bookingDao.save(booking);
     }
 
-    public void deleteBookingById(Integer id){
+    public void deleteBookingById(Integer id) {
         bookingDao.deleteById(id);
-    }
-
-    private Room getRoom(String roomName) {
-        return roomDao.findByRoomName(roomName)
-                .orElseThrow(() -> new RuntimeException(roomName));
     }
 }

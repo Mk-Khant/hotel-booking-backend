@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -52,12 +53,18 @@ public class SecurityConfig {
             };
             c.configurationSource( source);
         });
-        http.authorizeHttpRequests( c -> {
-            c.requestMatchers("/api/auth/*").permitAll();
-            c.requestMatchers("/api/rooms/*").permitAll();
-            c.requestMatchers("/api/bookings/*").permitAll();
-            c.anyRequest().authenticated();
-        });
+        http.authorizeHttpRequests(c -> c
+                .requestMatchers("/api/auth/**", "/error").permitAll()
+                // ကြည့်ရုံဆို လူတိုင်းရ (anyone can view rooms)
+                .requestMatchers(HttpMethod.GET, "/api/rooms", "/api/rooms/**").permitAll()
+                // room ပြင်တာ admin ပဲ (only admin changes rooms)
+                .requestMatchers("/api/rooms", "/api/rooms/**").hasRole("ADMIN")
+                // booking လုပ်/ကြည့် = login လိုတယ် (login required)
+                .requestMatchers(HttpMethod.POST, "/api/bookings").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/bookings").authenticated()
+                // approve/delete = admin ပဲ
+                .requestMatchers("/api/bookings/**").hasRole("ADMIN")
+                .anyRequest().authenticated());
 
         return http.build();
     }

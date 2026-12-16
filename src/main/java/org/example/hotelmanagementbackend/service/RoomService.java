@@ -1,12 +1,11 @@
 package org.example.hotelmanagementbackend.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dao.BookingDao;
+import org.example.hotelmanagementbackend.dao.RoomDao;
 import org.example.hotelmanagementbackend.dao.UserDao;
 import org.example.hotelmanagementbackend.dto.RoomDetailsInfo;
-import org.example.hotelmanagementbackend.entity.Booking;
 import org.example.hotelmanagementbackend.entity.Room;
-import lombok.RequiredArgsConstructor;
-import org.example.hotelmanagementbackend.dao.RoomDao;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,7 +14,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /*
@@ -115,9 +113,6 @@ public class RoomService {
     }
 
     private boolean isRoomAvailable(Room room, LocalDate checkIn, LocalDate checkOut) {
-        Optional<Booking> bookings = bookingDao.findByRoomId(room.getId());
-        return bookings.stream().noneMatch(booking ->
-                !(checkOut.isBefore(booking.getCheckInDate()) || checkIn.isAfter(booking.getCheckOutDate()))
-        );
+        return !bookingDao.existsOverlap(room.getId(), checkIn, checkOut);
     }
 }
