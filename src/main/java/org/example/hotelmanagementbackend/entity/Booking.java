@@ -3,7 +3,6 @@ package org.example.hotelmanagementbackend.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 
@@ -18,7 +17,6 @@ public class Booking {
     private String roomName;
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
-    @Lob
     private byte[] imageBase64;
 
     @ManyToOne

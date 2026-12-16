@@ -26,7 +26,6 @@ public class Room {
     @Column(columnDefinition = "text")
     private String roomDescription;
     private double fees;
-    @Lob
     private byte[] imageBase64;
 
 
