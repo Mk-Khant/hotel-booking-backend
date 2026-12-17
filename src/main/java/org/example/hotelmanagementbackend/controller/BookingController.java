@@ -5,6 +5,7 @@ import org.example.hotelmanagementbackend.dto.BookingDetailsInfo;
 import org.example.hotelmanagementbackend.service.BookingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -12,13 +13,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
-/*
-customerName: e.target.customerName.value,
-      roomName: e.target.roomName.value,
-      checkInDate: e.target.checkInDate.value,
-      checkOutDate: e.target.checkOutDate.value,
-      imageBase64: e.target.image.files[0],
- */
 @RestController
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
@@ -28,30 +22,34 @@ public class BookingController {
 
     @PostMapping
     public ResponseEntity<String> createBooking(
-            @RequestParam("customerName")String customerName,
-            @RequestParam("roomName")String roomName,
-            @RequestParam("checkInDate")LocalDate checkInDate,
-            @RequestParam("checkOutDate")LocalDate checkOutDate,
-            @RequestParam(value = "imageBase64",required = false) MultipartFile imageBase64
-            )throws IOException {
-        System.out.println(customerName);
-        String returnString = bookingService.createBooking(
-              customerName,
-              roomName,
-              checkInDate,
-              checkOutDate,
-              imageBase64
+            Authentication authentication,   // Spring က login ဝင်သူကို ထည့်ပေးတယ်
+            @RequestParam("customerName") String customerName,
+            @RequestParam("roomName") String roomName,
+            @RequestParam("checkInDate") LocalDate checkInDate,
+            @RequestParam("checkOutDate") LocalDate checkOutDate,
+            @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
+    ) throws IOException {
+        String result = bookingService.createBooking(
+                authentication.getName(),
+                customerName,
+                roomName,
+                checkInDate,
+                checkOutDate,
+                imageBase64
         );
-        return ResponseEntity.status(HttpStatus.CREATED).body(returnString);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @GetMapping
-    public List<BookingDetailsInfo> getAllBookingsDetailsInfo(){
-        return bookingService.findAllBookingDetailsInfo();
+    public List<BookingDetailsInfo> getBookings(Authentication authentication) {
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        return bookingService.findBookingDetailsFor(authentication.getName(), isAdmin);
     }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<Void> updateBookingStatus(@PathVariable Integer id, @RequestParam String status) {
+    public ResponseEntity<Void> updateBookingStatus(@PathVariable Integer id,
+                                                    @RequestParam String status) {
         bookingService.updateBookingStatus(id, status);
         return ResponseEntity.ok().build();
     }

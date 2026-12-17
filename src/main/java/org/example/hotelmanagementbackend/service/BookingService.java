@@ -3,9 +3,11 @@ package org.example.hotelmanagementbackend.service;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dao.BookingDao;
 import org.example.hotelmanagementbackend.dao.RoomDao;
+import org.example.hotelmanagementbackend.dao.UserDao;
 import org.example.hotelmanagementbackend.dto.BookingDetailsInfo;
 import org.example.hotelmanagementbackend.entity.Booking;
 import org.example.hotelmanagementbackend.entity.Room;
+import org.example.hotelmanagementbackend.entity.User;
 import org.example.hotelmanagementbackend.exception.RoomNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,9 +25,11 @@ public class BookingService {
 
     private final BookingDao bookingDao;
     private final RoomDao roomDao;
+    private final UserDao userDao;
 
     @Transactional
     public String createBooking(
+            String username,            // login ဝင်ထားသူ (from Authentication)
             String customerName,
             String roomName,
             LocalDate checkInDate,
@@ -33,7 +37,11 @@ public class BookingService {
             MultipartFile imageBase64
     ) throws IOException {
 
-        // ၁။ ရက်စွဲ မှန်လား စစ် (validate dates)
+        // ၁။ Login ဝင်ထားတဲ့ user ကို ယူ (who is booking?)
+        User user = userDao.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+
+        // ၂။ ရက်စွဲ မှန်လား စစ် (validate dates)
         if (!checkOutDate.isAfter(checkInDate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Check-out date must be after check-in date");
@@ -43,17 +51,17 @@ public class BookingService {
                     "Check-in date cannot be in the past");
         }
 
-        // ၂။ အခန်းကို lock ချပြီး ယူ (fetch the room and lock it)
+        // ၃။ အခန်းကို lock ချပြီး ယူ (fetch the room and lock it)
         Room room = roomDao.findByRoomNameForUpdate(roomName)
                 .orElseThrow(() -> new RoomNotFoundException(roomName));
 
-        // ၃။ ရက်ထပ်လား စစ် (overlap check)
+        // ၄။ ရက်ထပ်လား စစ် (overlap check)
         if (bookingDao.existsOverlap(room.getId(), checkInDate, checkOutDate)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Room is already booked for these dates");
         }
 
-        // ၄။ ပုံ မပါရင်လည်း crash မဖြစ်စေနဲ့ (image is optional)
+        // ၅။ ပုံ optional
         byte[] receipt = (imageBase64 != null && !imageBase64.isEmpty())
                 ? imageBase64.getBytes() : null;
 
@@ -63,25 +71,35 @@ public class BookingService {
                 checkInDate,
                 checkOutDate,
                 receipt,
-                "Pending" // Default status
+                "Pending"
         );
+        booking.setUser(user);      // <-- ဒီစာကြောင်းက အသစ် (new)
         room.addBooking(booking);
         return "%s booking successfully created".formatted(customerName);
     }
 
-    public List<BookingDetailsInfo> findAllBookingDetailsInfo() {
-        return bookingDao.findAllBookingsDetailsInfo();
+    // Admin ဆို အကုန်၊ Customer ဆို ကိုယ့်ဟာပဲ
+    public List<BookingDetailsInfo> findBookingDetailsFor(String username, boolean isAdmin) {
+        return isAdmin
+                ? bookingDao.findAllBookingsDetailsInfo()
+                : bookingDao.findBookingsDetailsInfoByUsername(username);
     }
 
     @Transactional
     public void updateBookingStatus(Integer id, String status) {
         Booking booking = bookingDao.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found with id: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Booking not found with id: " + id));
         booking.setStatus(status);
         bookingDao.save(booking);
     }
 
+    @Transactional
     public void deleteBookingById(Integer id) {
+        if (!bookingDao.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Booking not found with id: " + id);
+        }
         bookingDao.deleteById(id);
     }
 }

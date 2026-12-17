@@ -22,7 +22,7 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
 
-
+    // Admin: booking အားလုံး (all bookings)
     @Query("""
         select new org.example.hotelmanagementbackend.dto.BookingDetailsInfo(
                 b.id, b.customerName, b.roomName, b.checkInDate,
@@ -31,4 +31,15 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
         from Booking b
     """)
     List<BookingDetailsInfo> findAllBookingsDetailsInfo();
+
+    // Customer: ကိုယ့် booking ပဲ (own bookings only)
+    @Query("""
+        select new org.example.hotelmanagementbackend.dto.BookingDetailsInfo(
+                b.id, b.customerName, b.roomName, b.checkInDate,
+                b.checkOutDate, b.imageBase64, b.status
+        )
+        from Booking b
+        where b.user.username = :username
+    """)
+    List<BookingDetailsInfo> findBookingsDetailsInfoByUsername(@Param("username") String username);
 }
