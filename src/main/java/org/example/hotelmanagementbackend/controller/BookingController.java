@@ -1,5 +1,6 @@
 package org.example.hotelmanagementbackend.controller;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dto.BookingDetailsInfo;
 import org.example.hotelmanagementbackend.service.BookingService;
@@ -22,9 +23,11 @@ public class BookingController {
 
     @PostMapping
     public ResponseEntity<String> createBooking(
-            Authentication authentication,   // Spring က login ဝင်သူကို ထည့်ပေးတယ်
-            @RequestParam("customerName") String customerName,
-            @RequestParam("roomName") String roomName,
+            Authentication authentication,
+            @RequestParam("customerName")
+            @NotBlank(message = "customerName must not be blank") String customerName,
+            @RequestParam("roomName")
+            @NotBlank(message = "roomName must not be blank") String roomName,
             @RequestParam("checkInDate") LocalDate checkInDate,
             @RequestParam("checkOutDate") LocalDate checkOutDate,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
@@ -56,7 +59,7 @@ public class BookingController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBooking(@PathVariable Integer id) {
-        bookingService.deleteBookingById(id);
+        bookingService.deleteBookingById(id);;
         return ResponseEntity.noContent().build();
     }
 }

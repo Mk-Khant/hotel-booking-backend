@@ -15,9 +15,13 @@ public interface RoomDao extends JpaRepository<Room, Integer> {
 
     Optional<Room> findByRoomName(String roomName);
 
-    // ✅ အသစ်: အခန်းကို lock ချပြီး ယူမယ် (NEW: fetch the room and lock it)
-    // နှစ်ယောက် တစ်ချိန်တည်း book ရင် တစ်ယောက်ကို စောင့်ခိုင်းမယ်
-    // If two people book at once, the second one waits
+    // name ထပ်လား စစ်ဖို့ (is this name already used?)
+    boolean existsByRoomName(String roomName);
+
+    // update လုပ်ရင် ကိုယ့်ကိုယ်ကို မထည့်စစ်ဖို့ (same check, ignoring the room itself)
+    boolean existsByRoomNameAndIdNot(String roomName, Integer id);
+
+    // အခန်းကို lock ချပြီး ယူမယ် (fetch the room and lock it)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Room r where r.roomName = :name")
     Optional<Room> findByRoomNameForUpdate(@Param("name") String name);

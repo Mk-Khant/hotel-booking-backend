@@ -1,5 +1,9 @@
 package org.example.hotelmanagementbackend.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.service.AuthService;
 import org.springframework.http.ResponseEntity;
@@ -17,24 +21,33 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public record LoginRequest(String username, String password) {
-
+    public record LoginRequest(
+            @NotBlank(message = "username must not be blank") String username,
+            @NotBlank(message = "password must not be blank") String password) {
     }
 
-    public record RegisterRequest(String username, String password, String email, String phoneNumber) {}
+    public record RegisterRequest(
+            @NotBlank(message = "username must not be blank")
+            @Size(min = 3, max = 50, message = "username must be 3 to 50 characters") String username,
+            @NotBlank(message = "password must not be blank")
+            @Size(min = 5, max = 100, message = "password must be 5 to 100 characters") String password,
+            @Email(message = "email is not a valid email address") String email,
+            @Size(max = 30, message = "phoneNumber must be at most 30 characters") String phoneNumber) {
+    }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
-        String returnString = authService.register(registerRequest.username, registerRequest.password,registerRequest.email, registerRequest.phoneNumber);
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        String returnString = authService.register(
+                request.username(), request.password(), request.email(), request.phoneNumber());
         return ResponseEntity.ok().body(Map.of(
-                "Return String",returnString,
-                "status","successfully register"
+                "Return String", returnString,
+                "status", "successfully register"
         ));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest loginRequest) {
-        String returnString = authService.login(loginRequest.username, loginRequest.password);
+    public ResponseEntity<String> login(@Valid @RequestBody LoginRequest request) {
+        String returnString = authService.login(request.username(), request.password());
         return ResponseEntity.ok(returnString);
     }
 }

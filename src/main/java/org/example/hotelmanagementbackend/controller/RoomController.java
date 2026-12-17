@@ -1,5 +1,8 @@
 package org.example.hotelmanagementbackend.controller;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dto.RoomDetailsInfo;
 import org.example.hotelmanagementbackend.service.RoomService;
@@ -20,9 +23,13 @@ public class RoomController {
 
     @PostMapping
     public ResponseEntity<String> createRoom(
-            @RequestParam("roomName") String roomName,
-            @RequestParam("roomDescription") String roomDescription,
-            @RequestParam("fees") double fees,
+            @RequestParam("roomName")
+            @NotBlank(message = "roomName must not be blank")
+            @Size(max = 100, message = "roomName must be at most 100 characters") String roomName,
+            @RequestParam("roomDescription")
+            @NotBlank(message = "roomDescription must not be blank") String roomDescription,
+            @RequestParam("fees")
+            @Positive(message = "fees must be greater than 0") double fees,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
         String result = roomService.createRoom(roomName, roomDescription, fees, imageBase64);
@@ -42,9 +49,13 @@ public class RoomController {
     @PutMapping("/{id}")
     public ResponseEntity<RoomDetailsInfo> updateRoom(
             @PathVariable Integer id,
-            @RequestParam("roomName") String roomName,
-            @RequestParam("roomDescription") String roomDescription,
-            @RequestParam("fees") double fees,
+            @RequestParam("roomName")
+            @NotBlank(message = "roomName must not be blank")
+            @Size(max = 100, message = "roomName must be at most 100 characters") String roomName,
+            @RequestParam("roomDescription")
+            @NotBlank(message = "roomDescription must not be blank") String roomDescription,
+            @RequestParam("fees")
+            @Positive(message = "fees must be greater than 0") double fees,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
         return ResponseEntity.ok(roomService.updateRoom(id, roomName, roomDescription, fees, imageBase64));
