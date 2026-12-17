@@ -3,9 +3,9 @@ package org.example.hotelmanagementbackend.service;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dao.BookingDao;
 import org.example.hotelmanagementbackend.dao.RoomDao;
-import org.example.hotelmanagementbackend.dao.UserDao;
 import org.example.hotelmanagementbackend.dto.RoomDetailsInfo;
 import org.example.hotelmanagementbackend.entity.Room;
+import org.example.hotelmanagementbackend.exception.RoomNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,35 +16,19 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/*
-    private Integer id;
-    private String roomName;
-    @Column(columnDefinition = "text")
-    private String roomDescription;
-    private double fees;
-    @Lob
-    private byte[] imageBase64;
- */
-
 @Service
 @RequiredArgsConstructor
 public class RoomService {
 
     private final RoomDao roomDao;
-    private final UserDao userDao;
     private final BookingDao bookingDao;
 
     @Transactional
-    public String createRoom(
-            String roomName,
-            String roomDescription,
-            double fees,
-            MultipartFile imageBase64
-            // String adminName
-    ) throws IOException {
-        Room room = new Room(roomName, roomDescription, fees, imageBase64.getBytes());
-        Room saveRoom = roomDao.save(room);
-        return "%s room successfully created! ".formatted(saveRoom.getRoomName());
+    public String createRoom(String roomName, String roomDescription, double fees,
+                             MultipartFile image) throws IOException {
+        Room room = new Room(roomName, roomDescription, fees, toBytes(image));
+        Room saved = roomDao.save(room);
+        return "%s room successfully created! ".formatted(saved.getRoomName());
     }
 
     public List<RoomDetailsInfo> findAllRoomDetailsInfo() {
@@ -52,25 +36,41 @@ public class RoomService {
     }
 
     public Room findRoomById(Integer id) {
-        return roomDao.findById(id)
-                .orElseThrow(() -> new RuntimeException("Room not found!"));
+        return roomDao.findById(id).orElseThrow(() -> new RoomNotFoundException(id));
+    }
+
+    public RoomDetailsInfo getRoomDetails(Integer id) {
+        return RoomDetailsInfo.from(findRoomById(id));
     }
 
     @Transactional
-    public Room updateRoom(Integer roomId, String roomName, String roomDescription, double fees, MultipartFile imageBase64) throws IOException {
-        Room room = roomDao.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("Room not found!"));
+    public RoomDetailsInfo updateRoom(Integer roomId, String roomName, String roomDescription,
+                                      double fees, MultipartFile image) throws IOException {
+        Room room = findRoomById(roomId);
         room.setRoomName(roomName);
         room.setRoomDescription(roomDescription);
         room.setFees(fees);
-        if (imageBase64 != null && !imageBase64.isEmpty()) {
-            room.setImageBase64(imageBase64.getBytes());
+        if (image != null && !image.isEmpty()) {
+            room.setImageBase64(image.getBytes());
         }
-        return roomDao.save(room);
+        return RoomDetailsInfo.from(roomDao.save(room));
     }
 
+    @Transactional
     public void deleteRoomById(Integer id) {
+        if (!roomDao.existsById(id)) {
+            throw new RoomNotFoundException(id);
+        }
         roomDao.deleteById(id);
+    }
+
+    public List<RoomDetailsInfo> searchRoomsByName(String roomName) {
+        String keyword = roomName.toLowerCase();
+        return roomDao.findAll().stream()
+                .filter(room -> room.getRoomName() != null
+                        && room.getRoomName().toLowerCase().contains(keyword))
+                .map(RoomDetailsInfo::from)
+                .collect(Collectors.toList());
     }
 
     public List<Room> getRoomsByCriteria(String roomType, String checkInDate, String checkOutDate) {
@@ -90,14 +90,12 @@ public class RoomService {
                     .filter(room -> isRoomAvailable(room, checkIn, checkOut))
                     .collect(Collectors.toList());
         }
-
         return rooms;
     }
 
-    public List<Room> searchRoomsByName(String roomName) {
-        return roomDao.findAll().stream()
-                .filter(room -> room.getRoomName().toLowerCase().contains(roomName.toLowerCase()))
-                .collect(Collectors.toList());
+    // image is optional: null when no file was uploaded
+    private byte[] toBytes(MultipartFile file) throws IOException {
+        return (file != null && !file.isEmpty()) ? file.getBytes() : null;
     }
 
     private LocalDate parseDate(String dateStr) {
@@ -105,8 +103,7 @@ public class RoomService {
             return null;
         }
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-            return LocalDate.parse(dateStr, formatter);
+            return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         } catch (Exception e) {
             return null;
         }
