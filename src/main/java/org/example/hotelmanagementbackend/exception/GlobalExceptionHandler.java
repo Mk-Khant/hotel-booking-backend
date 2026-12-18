@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -20,7 +21,6 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    // status ကို exception ကိုယ်တိုင်ကနေ ယူ (400, 404 ...)
     @ExceptionHandler({UserNameAlreadyExistException.class, RoomNotFoundException.class})
     public ResponseEntity<ApiError> handleKnown(ResponseStatusException ex) {
         int status = ex.getStatusCode().value();
@@ -28,7 +28,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(new ApiError(ex.getReason(), status, LocalDateTime.now()));
     }
 
-    // Database unique constraint ကို ထိရင် (last line of defense)
+    // Username/password မှားရင် (wrong login)
+    // username လား password လား မပြောဘူး၊ တိုက်ခိုက်သူကို အကြောင်းမပေးဖို့
+    // We don't say which one was wrong, so attackers learn nothing
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiError> handleBadCredentials(BadCredentialsException ex) {
+        int status = HttpStatus.UNAUTHORIZED.value();
+        return ResponseEntity.status(status).body(
+                new ApiError("Invalid username or password", status, LocalDateTime.now()));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataConflict(DataIntegrityViolationException ex) {
         int status = HttpStatus.CONFLICT.value();
@@ -37,7 +46,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 status, LocalDateTime.now()));
     }
 
-    // @Valid @RequestBody (JSON) မှားရင်
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers,
@@ -48,7 +56,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return badRequest(message);
     }
 
-    // @RequestParam + @NotBlank / @Positive (form-data) မှားရင်
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers,

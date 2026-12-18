@@ -3,15 +3,19 @@ package org.example.hotelmanagementbackend.service;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dao.RoleDao;
 import org.example.hotelmanagementbackend.dao.UserDao;
+import org.example.hotelmanagementbackend.dto.LoginResponse;
 import org.example.hotelmanagementbackend.entity.Role;
 import org.example.hotelmanagementbackend.entity.User;
 import org.example.hotelmanagementbackend.exception.UserNameAlreadyExistException;
+import org.example.hotelmanagementbackend.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -20,10 +24,10 @@ public class AuthService {
     private final RoleDao roleDao;
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
-
+    private final JwtService jwtService;
 
     public String register(String username, String password, String email, String phoneNumber) {
-        if(userDao.existsByUsername(username)) {
+        if (userDao.existsByUsername(username)) {
             throw new UserNameAlreadyExistException(username);
         }
         var user = new User();
@@ -33,30 +37,31 @@ public class AuthService {
         user.setPhoneNumber(phoneNumber);
 
         var role = roleDao.findByRoleName("ROLE_CUSTOMER");
-        if(role.isPresent()){
+        if (role.isPresent()) {
             user.addRole(role.get());
             var savedUser = userDao.save(user);
-            return  savedUser.getUsername() + " registered successfully";
-        }else {
+            return savedUser.getUsername() + " registered successfully";
+        } else {
             var roleUser = new Role();
             roleUser.setRoleName("ROLE_CUSTOMER");
             roleDao.save(roleUser);
             user.addRole(roleUser);
             var savedUser = userDao.save(user);
-            return  savedUser.getUsername() + " registered successfully";
+            return savedUser.getUsername() + " registered successfully";
         }
     }
 
+    public LoginResponse login(String username, String password) {
+        // Password မှားရင် ဒီစာကြောင်းက BadCredentialsException ပစ်တယ်
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(username, password));
 
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
 
-    public String login(String username, String password) {
-        var auth = new UsernamePasswordAuthenticationToken(username, password);
-        Authentication authentication = authenticationManager.authenticate(auth);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        StringBuilder sb = new StringBuilder();
-        for (var role : authentication.getAuthorities()) {
-            sb.append(role);
-        }
-        return sb.toString();
+        // Session မသိမ်းတော့ဘူး၊ token ပဲ ထုတ်ပေးတယ် (stateless)
+        String token = jwtService.generateToken(authentication.getName(), roles);
+        return new LoginResponse(token, "Bearer", authentication.getName(), roles);
     }
 }
