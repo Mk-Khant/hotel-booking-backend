@@ -65,10 +65,16 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(c -> c
                 .requestMatchers("/api/auth/**", "/error").permitAll()
+                // Room ကြည့်တာ လူတိုင်း (public)
                 .requestMatchers(HttpMethod.GET, "/api/rooms", "/api/rooms/**").permitAll()
+                // Room ဆောက်/ပြင်/ဖျက် = ADMIN ပဲ
                 .requestMatchers("/api/rooms", "/api/rooms/**").hasRole("ADMIN")
+                // Booking ဆောက်/ကြည့် = login ဝင်ထားသူ အားလုံး (ဘယ်လောက်ကြည့်ရမလဲက controller မှာ ဆုံးဖြတ်တယ်)
                 .requestMatchers(HttpMethod.POST, "/api/bookings").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/bookings").authenticated()
+                // Booking status ပြောင်း = ADMIN နဲ့ RECEPTIONIST
+                .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status").hasAnyRole("ADMIN", "RECEPTIONIST")
+                // ကျန် booking လုပ်ငန်း (ဖျက်ခြင်း စသည်) = ADMIN ပဲ
                 .requestMatchers("/api/bookings/**").hasRole("ADMIN")
                 .anyRequest().authenticated());
 

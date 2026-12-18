@@ -45,9 +45,11 @@ public class BookingController {
 
     @GetMapping
     public List<BookingDetailsInfo> getBookings(Authentication authentication) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        return bookingService.findBookingDetailsFor(authentication.getName(), isAdmin);
+        // ADMIN နဲ့ RECEPTIONIST က booking အားလုံးကြည့်ရ၊ GUEST က ကိုယ့်ဟာပဲ
+        boolean canSeeAll = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+                        || a.getAuthority().equals("ROLE_RECEPTIONIST"));
+        return bookingService.findBookingDetailsFor(authentication.getName(), canSeeAll);
     }
 
     @PutMapping("/{id}/status")

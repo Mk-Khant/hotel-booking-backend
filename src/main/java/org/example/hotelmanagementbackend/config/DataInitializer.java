@@ -22,18 +22,19 @@ public class DataInitializer {
 
     @Bean
     public ApplicationRunner seedData() {
-        // runner တစ်ခုလုံးကို transaction တစ်ခုထဲ ထည့်မယ်
-        // Wrap the whole runner in one transaction
         return args -> tx.executeWithoutResult(status -> {
-            Role customerRole = findOrCreateRole("ROLE_CUSTOMER");
+            Role guestRole = findOrCreateRole("ROLE_GUEST");
+            Role receptionistRole = findOrCreateRole("ROLE_RECEPTIONIST");
             Role adminRole = findOrCreateRole("ROLE_ADMIN");
 
-            createUserIfMissing("mary", "12345", "mary@gmail.com", customerRole);
+            // Development စမ်းသပ် user တွေ (Phase 6 deploy မှာ ဖယ်ရမယ်)
+            // Development-only users; we remove these before deploying in Phase 6
+            createUserIfMissing("mary", "12345", "mary@gmail.com", guestRole);
+            createUserIfMissing("reception", "reception@123", "reception@gmail.com", receptionistRole);
             createUserIfMissing("admin", "admin@123", "admin@gmail.com", adminRole);
         });
     }
 
-    // ရှိရင် ယူမယ်၊ မရှိမှ ဆောက်မယ် (get it, or create it)
     private Role findOrCreateRole(String name) {
         return roleDao.findByRoleName(name).orElseGet(() -> {
             Role role = new Role();
@@ -42,7 +43,6 @@ public class DataInitializer {
         });
     }
 
-    // user မရှိမှ ထည့်မယ် (only insert if missing)
     private void createUserIfMissing(String username, String rawPassword, String email, Role role) {
         if (userDao.existsByUsername(username)) {
             return;
