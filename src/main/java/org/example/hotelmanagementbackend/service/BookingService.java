@@ -6,6 +6,7 @@ import org.example.hotelmanagementbackend.dao.RoomDao;
 import org.example.hotelmanagementbackend.dao.UserDao;
 import org.example.hotelmanagementbackend.dto.BookingDetailsInfo;
 import org.example.hotelmanagementbackend.entity.Booking;
+import org.example.hotelmanagementbackend.entity.BookingStatus;
 import org.example.hotelmanagementbackend.entity.Room;
 import org.example.hotelmanagementbackend.entity.User;
 import org.example.hotelmanagementbackend.exception.RoomNotFoundException;
@@ -83,7 +84,7 @@ public class BookingService {
                 checkInDate,
                 checkOutDate,
                 receipt,
-                "Pending"
+                BookingStatus.PENDING
         );
         booking.setUser(user);      // <-- ဒီစာကြောင်းက အသစ် (new)
         room.addBooking(booking);
@@ -99,11 +100,31 @@ public class BookingService {
 
     @Transactional
     public void updateBookingStatus(Integer id, String status) {
+        BookingStatus newStatus = parseStatus(status);
+        // Staff က APPROVED ဒါမှမဟုတ် REJECTED ပဲ ပေးလို့ရ (staff can only approve or reject)
+        if (newStatus == BookingStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Status must be APPROVED or REJECTED");
+        }
         Booking booking = bookingDao.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Booking not found with id: " + id));
-        booking.setStatus(status);
+        // PENDING ကိုပဲ ဆုံးဖြတ်လို့ရ၊ ဆုံးဖြတ်ပြီးသားကို ထပ်မပြောင်းနိုင် (decided bookings are final)
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Booking is already %s".formatted(booking.getStatus()));
+        }
+        booking.setStatus(newStatus);
         bookingDao.save(booking);
+    }
+
+    private BookingStatus parseStatus(String status) {
+        try {
+            return BookingStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Status must be APPROVED or REJECTED");
+        }
     }
 
     @Transactional

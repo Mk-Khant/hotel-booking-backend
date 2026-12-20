@@ -27,11 +27,14 @@ public class Booking {
     @JoinColumn(name = "rooms_id", nullable = false)
     private Room room;
 
-    private String status;
+    // စာသားအတိုင်း (PENDING ...) DB ထဲသိမ်း (stored as text, not as a number)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private BookingStatus status = BookingStatus.PENDING;
 
     public Booking(){}
 
-    public Booking(String customerName, String roomName, LocalDate checkInDate, LocalDate checkOutDate, byte[] imageBase64, String status) {
+    public Booking(String customerName, String roomName, LocalDate checkInDate, LocalDate checkOutDate, byte[] imageBase64, BookingStatus status) {
         this.customerName = customerName;
         this.roomName = roomName;
         this.checkInDate = checkInDate;
