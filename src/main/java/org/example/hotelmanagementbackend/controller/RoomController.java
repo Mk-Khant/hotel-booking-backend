@@ -1,5 +1,7 @@
 package org.example.hotelmanagementbackend.controller;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -30,9 +32,12 @@ public class RoomController {
             @NotBlank(message = "roomDescription must not be blank") String roomDescription,
             @RequestParam("fees")
             @Positive(message = "fees must be greater than 0") double fees,
+            @RequestParam(value = "totalRooms", defaultValue = "10")
+            @Min(value = 1, message = "totalRooms must be at least 1")
+            @Max(value = 1000, message = "totalRooms must be at most 1000") int totalRooms,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
-        String result = roomService.createRoom(roomName, roomDescription, fees, imageBase64);
+        String result = roomService.createRoom(roomName, roomDescription, fees, totalRooms, imageBase64);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
@@ -56,9 +61,12 @@ public class RoomController {
             @NotBlank(message = "roomDescription must not be blank") String roomDescription,
             @RequestParam("fees")
             @Positive(message = "fees must be greater than 0") double fees,
+            @RequestParam(value = "totalRooms", defaultValue = "10")
+            @Min(value = 1, message = "totalRooms must be at least 1")
+            @Max(value = 1000, message = "totalRooms must be at most 1000") int totalRooms,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
-        return ResponseEntity.ok(roomService.updateRoom(id, roomName, roomDescription, fees, imageBase64));
+        return ResponseEntity.ok(roomService.updateRoom(id, roomName, roomDescription, fees, totalRooms, imageBase64));
     }
 
     @DeleteMapping("/{id}")

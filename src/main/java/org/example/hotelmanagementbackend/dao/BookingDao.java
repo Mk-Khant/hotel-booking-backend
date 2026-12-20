@@ -11,16 +11,16 @@ import java.util.List;
 
 public interface BookingDao extends JpaRepository<Booking, Integer> {
 
-    // ရက်ထပ်နေတဲ့ booking ရှိလား (is there an overlapping booking?)
+    // ရက်ထပ်နေတဲ့ booking ဘယ်နှစ်ခုရှိလဲ (how many bookings overlap these dates?)
     @Query("""
-        select count(b) > 0 from Booking b
+        select count(b) from Booking b
         where b.room.id = :roomId
           and b.checkInDate < :checkOut
           and b.checkOutDate > :checkIn
     """)
-    boolean existsOverlap(@Param("roomId") Integer roomId,
-                          @Param("checkIn") LocalDate checkIn,
-                          @Param("checkOut") LocalDate checkOut);
+    long countOverlap(@Param("roomId") Integer roomId,
+                      @Param("checkIn") LocalDate checkIn,
+                      @Param("checkOut") LocalDate checkOut);
 
     // Admin: booking အားလုံး (all bookings)
     @Query("""

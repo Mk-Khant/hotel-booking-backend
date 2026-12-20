@@ -24,9 +24,9 @@ public class RoomService {
     private final BookingDao bookingDao;
 
     @Transactional
-    public String createRoom(String roomName, String roomDescription, double fees,
+    public String createRoom(String roomName, String roomDescription, double fees, int totalRooms,
                              MultipartFile image) throws IOException {
-        Room room = new Room(roomName, roomDescription, fees, toBytes(image));
+        Room room = new Room(roomName, roomDescription, fees, totalRooms, toBytes(image));
         Room saved = roomDao.save(room);
         return "%s room successfully created! ".formatted(saved.getRoomName());
     }
@@ -45,11 +45,12 @@ public class RoomService {
 
     @Transactional
     public RoomDetailsInfo updateRoom(Integer roomId, String roomName, String roomDescription,
-                                      double fees, MultipartFile image) throws IOException {
+                                      double fees, int totalRooms, MultipartFile image) throws IOException {
         Room room = findRoomById(roomId);
         room.setRoomName(roomName);
         room.setRoomDescription(roomDescription);
         room.setFees(fees);
+        room.setTotalRooms(totalRooms);
         if (image != null && !image.isEmpty()) {
             room.setImageBase64(image.getBytes());
         }
@@ -110,6 +111,6 @@ public class RoomService {
     }
 
     private boolean isRoomAvailable(Room room, LocalDate checkIn, LocalDate checkOut) {
-        return !bookingDao.existsOverlap(room.getId(), checkIn, checkOut);
+        return bookingDao.countOverlap(room.getId(), checkIn, checkOut) < room.getTotalRooms();
     }
 }

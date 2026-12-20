@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler({UserNameAlreadyExistException.class, RoomNotFoundException.class})
+    // ResponseStatusException အားလုံး (409, 400, 404 ...) ကို { message, code, timestamp } ပုံစံနဲ့ ပြန်မယ်
+    @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> handleKnown(ResponseStatusException ex) {
         int status = ex.getStatusCode().value();
         return ResponseEntity.status(status)

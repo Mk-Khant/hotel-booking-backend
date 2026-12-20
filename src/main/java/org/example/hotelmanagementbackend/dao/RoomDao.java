@@ -28,7 +28,7 @@ public interface RoomDao extends JpaRepository<Room, Integer> {
 
     @Query("""
         select new org.example.hotelmanagementbackend.dto.RoomDetailsInfo(r.id,
-            r.roomName, r.roomDescription, r.fees,
+            r.roomName, r.roomDescription, r.fees, r.totalRooms,
             r.imageBase64)
         from Room r
     """)

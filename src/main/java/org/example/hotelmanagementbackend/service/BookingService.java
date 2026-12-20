@@ -51,19 +51,31 @@ public class BookingService {
                     "Check-in date cannot be in the past");
         }
 
+        // E-Receipt မပါရင် booking မလုပ်ခွင့်ပေး (E-Receipt is required, and must be an image)
+        if (imageBase64 == null || imageBase64.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "E-Receipt is required. Please attach your payment receipt");
+        }
+        String contentType = imageBase64.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "E-Receipt must be an image file (jpg, png, ...)");
+        }
+
         // ၃။ အခန်းကို lock ချပြီး ယူ (fetch the room and lock it)
         Room room = roomDao.findByRoomNameForUpdate(roomName)
                 .orElseThrow(() -> new RoomNotFoundException(roomName));
 
-        // ၄။ ရက်ထပ်လား စစ် (overlap check)
-        if (bookingDao.existsOverlap(room.getId(), checkInDate, checkOutDate)) {
+        // ၄။ အခန်းကျန်သေးလား စစ် (is there still a free room of this type?)
+        // ရက်ထပ်နေတဲ့ booking အရေအတွက် >= အခန်းစုစုပေါင်း ဆိုရင် မကျန်တော့ဘူး
+        long overlapping = bookingDao.countOverlap(room.getId(), checkInDate, checkOutDate);
+        if (overlapping >= room.getTotalRooms()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Room is already booked for these dates");
+                    "Sorry, no %s is available for the selected dates".formatted(room.getRoomName()));
         }
 
-        // ၅။ ပုံ optional
-        byte[] receipt = (imageBase64 != null && !imageBase64.isEmpty())
-                ? imageBase64.getBytes() : null;
+        // ၅။ E-Receipt ကို သိမ်း (validated above)
+        byte[] receipt = imageBase64.getBytes();
 
         Booking booking = new Booking(
                 customerName,

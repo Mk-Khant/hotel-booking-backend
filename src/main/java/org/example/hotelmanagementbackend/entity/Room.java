@@ -28,6 +28,10 @@ public class Room {
     private double fees;
     private byte[] imageBase64;
 
+    // ဒီအမျိုးအစား အခန်း စုစုပေါင်း အရေအတွက် (how many rooms of this type the hotel has)
+    @Column(name = "total_rooms", nullable = false)
+    private int totalRooms = 10;
+
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = true)
@@ -39,10 +43,11 @@ public class Room {
 
     public Room() {}
 
-    public Room(String roomName, String roomDescription, double fees, byte[] imageBase64) {
+    public Room(String roomName, String roomDescription, double fees, int totalRooms, byte[] imageBase64) {
         this.roomName = roomName;
         this.roomDescription = roomDescription;
         this.fees = fees;
+        this.totalRooms = totalRooms;
         this.imageBase64 = imageBase64;
     }
 

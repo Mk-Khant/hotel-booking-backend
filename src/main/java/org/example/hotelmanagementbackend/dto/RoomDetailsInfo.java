@@ -17,17 +17,20 @@ public class RoomDetailsInfo {
     String roomName;
     String roomDescription;
     double fees;
+    int totalRooms;
     String imageBase64;
 
     public RoomDetailsInfo(int roomId,
                            String roomName,
                            String roomDescription,
                            double fees,
+                           int totalRooms,
                            byte[] imageBase64) {
         this.roomId = roomId;
         this.roomName = roomName;
         this.roomDescription = roomDescription;
         this.fees = fees;
+        this.totalRooms = totalRooms;
         this.imageBase64 = imageBase64 != null ? Base64.getEncoder().encodeToString(imageBase64) : null;
     }
 
@@ -38,6 +41,7 @@ public class RoomDetailsInfo {
                 room.getRoomName(),
                 room.getRoomDescription(),
                 room.getFees(),
+                room.getTotalRooms(),
                 room.getImageBase64());
     }
 }

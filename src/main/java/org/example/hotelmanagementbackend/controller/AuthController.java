@@ -3,6 +3,7 @@ package org.example.hotelmanagementbackend.controller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dto.LoginResponse;
@@ -31,7 +32,9 @@ public class AuthController {
             @NotBlank(message = "username must not be blank")
             @Size(min = 3, max = 50, message = "username must be 3 to 50 characters") String username,
             @NotBlank(message = "password must not be blank")
-            @Size(min = 5, max = 100, message = "password must be 5 to 100 characters") String password,
+            @Size(min = 8, max = 100, message = "password must be 8 to 100 characters")
+            @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).*$",
+                    message = "password must contain an uppercase letter, a lowercase letter, a number and a special character") String password,
             @Email(message = "email is not a valid email address") String email,
             @Size(max = 30, message = "phoneNumber must be at most 30 characters") String phoneNumber) {
     }
