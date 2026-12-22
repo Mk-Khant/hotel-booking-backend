@@ -24,6 +24,10 @@ public class User {
     private String email;
     private String phoneNumber;
 
+    // false ဆိုရင် login မဝင်နိုင် (a disabled account cannot log in)
+    @Column(nullable = false)
+    private boolean enabled = true;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<Role> roles = new HashSet<>();
 

@@ -74,6 +74,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/bookings").authenticated()
                 // Booking status ပြောင်း = ADMIN နဲ့ RECEPTIONIST
                 .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status").hasAnyRole("ADMIN", "RECEPTIONIST")
+                // Staff စီမံခန့်ခွဲမှု = ADMIN ပဲ
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // ကျန် booking လုပ်ငန်း (ဖျက်ခြင်း စသည်) = ADMIN ပဲ
                 .requestMatchers("/api/bookings/**").hasRole("ADMIN")
                 .anyRequest().authenticated());

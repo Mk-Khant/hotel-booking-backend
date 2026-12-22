@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -37,6 +38,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         int status = HttpStatus.UNAUTHORIZED.value();
         return ResponseEntity.status(status).body(
                 new ApiError("Invalid username or password", status, LocalDateTime.now()));
+    }
+
+    // Admin က ပိတ်ထားတဲ့ account (a disabled account tries to log in)
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ApiError> handleDisabled(DisabledException ex) {
+        int status = HttpStatus.FORBIDDEN.value();
+        return ResponseEntity.status(status).body(new ApiError(
+                "This account has been disabled. Please contact the administrator",
+                status, LocalDateTime.now()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
