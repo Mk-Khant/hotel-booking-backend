@@ -19,6 +19,8 @@ public class RoomDetailsInfo {
     double fees;
     int totalRooms;
     String imageBase64;
+    // ရက်အလိုက် ရှာတဲ့အခါပဲ တန်ဖိုးပါမယ် (only filled by the availability search, otherwise null)
+    Integer availableRooms;
 
     public RoomDetailsInfo(int roomId,
                            String roomName,

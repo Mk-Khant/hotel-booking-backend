@@ -8,7 +8,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public interface BookingDao extends JpaRepository<Booking, Integer> {
 
@@ -28,6 +30,27 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
 
     default long countOverlap(Integer roomId, LocalDate checkIn, LocalDate checkOut) {
         return countOverlapIgnoring(roomId, checkIn, checkOut, BookingStatus.REJECTED);
+    }
+
+    // ရက်ထပ်တဲ့ booking အရေအတွက်ကို အခန်းအမျိုးအစားတစ်ခုချင်းစီအလိုက် (overlapping bookings per room type)
+    @Query("""
+        select b.room.id, count(b) from Booking b
+        where b.status <> :ignored
+          and b.checkInDate < :checkOut
+          and b.checkOutDate > :checkIn
+        group by b.room.id
+    """)
+    List<Object[]> countOverlapsPerRoomIgnoring(@Param("checkIn") LocalDate checkIn,
+                                                @Param("checkOut") LocalDate checkOut,
+                                                @Param("ignored") BookingStatus ignored);
+
+    // roomId -> booking အရေအတွက် (REJECTED မပါ)
+    default Map<Integer, Long> countOverlapsPerRoom(LocalDate checkIn, LocalDate checkOut) {
+        Map<Integer, Long> result = new HashMap<>();
+        for (Object[] row : countOverlapsPerRoomIgnoring(checkIn, checkOut, BookingStatus.REJECTED)) {
+            result.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+        }
+        return result;
     }
 
     // Admin: booking အားလုံး (all bookings)

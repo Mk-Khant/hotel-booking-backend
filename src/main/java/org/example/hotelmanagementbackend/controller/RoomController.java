@@ -8,12 +8,14 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.example.hotelmanagementbackend.dto.RoomDetailsInfo;
 import org.example.hotelmanagementbackend.service.RoomService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -44,6 +46,15 @@ public class RoomController {
     @GetMapping
     public List<RoomDetailsInfo> getAllRoomsDetailsInfo() {
         return roomService.findAllRoomDetailsInfo();
+    }
+
+    // ရက်အလိုက် အခန်းကျန်ရှာ (public): GET /api/rooms/available?checkIn=2026-12-24&checkOut=2026-12-26
+    @GetMapping("/available")
+    public List<RoomDetailsInfo> getAvailableRooms(
+            @RequestParam("checkIn") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
+            @RequestParam("checkOut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+            @RequestParam(value = "roomName", required = false) String roomName) {
+        return roomService.findAvailableRooms(checkIn, checkOut, roomName);
     }
 
     @GetMapping("/{id}")

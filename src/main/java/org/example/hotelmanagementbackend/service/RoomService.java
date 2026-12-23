@@ -6,14 +6,17 @@ import org.example.hotelmanagementbackend.dao.RoomDao;
 import org.example.hotelmanagementbackend.dto.RoomDetailsInfo;
 import org.example.hotelmanagementbackend.entity.Room;
 import org.example.hotelmanagementbackend.exception.RoomNotFoundException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -71,6 +74,38 @@ public class RoomService {
                 .filter(room -> room.getRoomName() != null
                         && room.getRoomName().toLowerCase().contains(keyword))
                 .map(RoomDetailsInfo::from)
+                .collect(Collectors.toList());
+    }
+
+    // ရက်အလိုက် အခန်းကျန် ရှာ: အမျိုးအစားတစ်ခုချင်းစီမှာ availableRooms = စုစုပေါင်း - ရက်ထပ်တဲ့ booking
+    // Availability search: availableRooms = total rooms - overlapping bookings (never below 0)
+    @Transactional(readOnly = true)
+    public List<RoomDetailsInfo> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, String roomName) {
+        if (checkIn == null || checkOut == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Please choose both a check-in and a check-out date");
+        }
+        if (!checkOut.isAfter(checkIn)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Check-out date must be after check-in date");
+        }
+        if (checkIn.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Check-in date cannot be in the past");
+        }
+
+        Map<Integer, Long> booked = bookingDao.countOverlapsPerRoom(checkIn, checkOut);
+        String keyword = roomName == null ? "" : roomName.trim().toLowerCase();
+
+        return roomDao.findAll().stream()
+                .filter(room -> keyword.isEmpty()
+                        || (room.getRoomName() != null && room.getRoomName().toLowerCase().contains(keyword)))
+                .map(room -> {
+                    RoomDetailsInfo info = RoomDetailsInfo.from(room);
+                    long left = room.getTotalRooms() - booked.getOrDefault(room.getId(), 0L);
+                    info.setAvailableRooms((int) Math.max(0, left));
+                    return info;
+                })
                 .collect(Collectors.toList());
     }
 
