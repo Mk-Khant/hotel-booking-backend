@@ -2,6 +2,7 @@ package org.example.hotelmanagementbackend.security;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -37,7 +38,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) throws Exception {
 
         http.httpBasic(AbstractHttpConfigurer::disable);
         http.csrf(AbstractHttpConfigurer::disable);
@@ -49,7 +52,7 @@ public class SecurityConfig {
             config.setAllowCredentials(true);
             config.setAllowedHeaders(List.of("*"));
             config.setAllowedMethods(List.of("*"));
-            config.setAllowedOrigins(List.of("http://localhost:5173"));
+            config.setAllowedOrigins(allowedOrigins);
             config.setExposedHeaders(List.of("*"));
             return config;
         }));
