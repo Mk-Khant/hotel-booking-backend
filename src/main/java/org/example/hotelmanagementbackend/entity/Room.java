@@ -32,6 +32,10 @@ public class Room {
     @Column(name = "total_rooms", nullable = false)
     private int totalRooms = 10;
 
+    // အခန်းတစ်ခုမှာ ဧည့်သည် ဘယ်နှယောက်အထိ နေလို့ရလဲ (guests one room can hold)
+    @Column(name = "max_guests", nullable = false)
+    private int maxGuests = 2;
+
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = true)
@@ -43,11 +47,12 @@ public class Room {
 
     public Room() {}
 
-    public Room(String roomName, String roomDescription, double fees, int totalRooms, byte[] imageBase64) {
+    public Room(String roomName, String roomDescription, double fees, int totalRooms, int maxGuests, byte[] imageBase64) {
         this.roomName = roomName;
         this.roomDescription = roomDescription;
         this.fees = fees;
         this.totalRooms = totalRooms;
+        this.maxGuests = maxGuests;
         this.imageBase64 = imageBase64;
     }
 

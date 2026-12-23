@@ -37,9 +37,12 @@ public class RoomController {
             @RequestParam(value = "totalRooms", defaultValue = "10")
             @Min(value = 1, message = "totalRooms must be at least 1")
             @Max(value = 1000, message = "totalRooms must be at most 1000") int totalRooms,
+            @RequestParam(value = "maxGuests", defaultValue = "2")
+            @Min(value = 1, message = "maxGuests must be at least 1")
+            @Max(value = 20, message = "maxGuests must be at most 20") int maxGuests,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
-        String result = roomService.createRoom(roomName, roomDescription, fees, totalRooms, imageBase64);
+        String result = roomService.createRoom(roomName, roomDescription, fees, totalRooms, maxGuests, imageBase64);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
@@ -53,8 +56,9 @@ public class RoomController {
     public List<RoomDetailsInfo> getAvailableRooms(
             @RequestParam("checkIn") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam("checkOut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
-            @RequestParam(value = "roomName", required = false) String roomName) {
-        return roomService.findAvailableRooms(checkIn, checkOut, roomName);
+            @RequestParam(value = "roomName", required = false) String roomName,
+            @RequestParam(value = "guests", required = false) Integer guests) {
+        return roomService.findAvailableRooms(checkIn, checkOut, roomName, guests);
     }
 
     @GetMapping("/{id}")
@@ -75,9 +79,12 @@ public class RoomController {
             @RequestParam(value = "totalRooms", defaultValue = "10")
             @Min(value = 1, message = "totalRooms must be at least 1")
             @Max(value = 1000, message = "totalRooms must be at most 1000") int totalRooms,
+            @RequestParam(value = "maxGuests", defaultValue = "2")
+            @Min(value = 1, message = "maxGuests must be at least 1")
+            @Max(value = 20, message = "maxGuests must be at most 20") int maxGuests,
             @RequestParam(value = "imageBase64", required = false) MultipartFile imageBase64
     ) throws IOException {
-        return ResponseEntity.ok(roomService.updateRoom(id, roomName, roomDescription, fees, totalRooms, imageBase64));
+        return ResponseEntity.ok(roomService.updateRoom(id, roomName, roomDescription, fees, totalRooms, maxGuests, imageBase64));
     }
 
     @DeleteMapping("/{id}")

@@ -27,9 +27,9 @@ public class RoomService {
     private final BookingDao bookingDao;
 
     @Transactional
-    public String createRoom(String roomName, String roomDescription, double fees, int totalRooms,
+    public String createRoom(String roomName, String roomDescription, double fees, int totalRooms, int maxGuests,
                              MultipartFile image) throws IOException {
-        Room room = new Room(roomName, roomDescription, fees, totalRooms, toBytes(image));
+        Room room = new Room(roomName, roomDescription, fees, totalRooms, maxGuests, toBytes(image));
         Room saved = roomDao.save(room);
         return "%s room successfully created! ".formatted(saved.getRoomName());
     }
@@ -48,7 +48,7 @@ public class RoomService {
 
     @Transactional
     public RoomDetailsInfo updateRoom(Integer roomId, String roomName, String roomDescription,
-                                      double fees, int totalRooms, MultipartFile image) throws IOException {
+                                      double fees, int totalRooms, int maxGuests, MultipartFile image) throws IOException {
         Room room = findRoomById(roomId);
         // အခန်းအရေအတွက် လျှော့မယ်ဆိုရင် ရှိပြီးသား booking တွေထက် မနည်းစေရ
         // Do not allow fewer rooms than the bookings that already overlap on the same dates
@@ -64,6 +64,7 @@ public class RoomService {
         room.setRoomDescription(roomDescription);
         room.setFees(fees);
         room.setTotalRooms(totalRooms);
+        room.setMaxGuests(maxGuests);
         if (image != null && !image.isEmpty()) {
             room.setImageBase64(image.getBytes());
         }
@@ -97,7 +98,7 @@ public class RoomService {
     // ရက်အလိုက် အခန်းကျန် ရှာ: အမျိုးအစားတစ်ခုချင်းစီမှာ availableRooms = စုစုပေါင်း - ရက်ထပ်တဲ့ booking
     // Availability search: availableRooms = total rooms - overlapping bookings (never below 0)
     @Transactional(readOnly = true)
-    public List<RoomDetailsInfo> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, String roomName) {
+    public List<RoomDetailsInfo> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, String roomName, Integer guests) {
         if (checkIn == null || checkOut == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Please choose both a check-in and a check-out date");
@@ -117,6 +118,8 @@ public class RoomService {
         return roomDao.findAll().stream()
                 .filter(room -> keyword.isEmpty()
                         || (room.getRoomName() != null && room.getRoomName().toLowerCase().contains(keyword)))
+                // ဧည့်သည်အရေအတွက်ကို မဆန့်တဲ့ အခန်းကို ဖယ် (skip rooms that cannot hold this many guests)
+                .filter(room -> guests == null || room.getMaxGuests() >= guests)
                 .map(room -> {
                     RoomDetailsInfo info = RoomDetailsInfo.from(room);
                     long left = room.getTotalRooms() - booked.getOrDefault(room.getId(), 0L);

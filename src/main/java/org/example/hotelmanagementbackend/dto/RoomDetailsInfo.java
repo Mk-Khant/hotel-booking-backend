@@ -18,6 +18,7 @@ public class RoomDetailsInfo {
     String roomDescription;
     double fees;
     int totalRooms;
+    int maxGuests;
     String imageBase64;
     // ရက်အလိုက် ရှာတဲ့အခါပဲ တန်ဖိုးပါမယ် (only filled by the availability search, otherwise null)
     Integer availableRooms;
@@ -27,12 +28,14 @@ public class RoomDetailsInfo {
                            String roomDescription,
                            double fees,
                            int totalRooms,
+                           int maxGuests,
                            byte[] imageBase64) {
         this.roomId = roomId;
         this.roomName = roomName;
         this.roomDescription = roomDescription;
         this.fees = fees;
         this.totalRooms = totalRooms;
+        this.maxGuests = maxGuests;
         this.imageBase64 = imageBase64 != null ? Base64.getEncoder().encodeToString(imageBase64) : null;
     }
 
@@ -44,6 +47,7 @@ public class RoomDetailsInfo {
                 room.getRoomDescription(),
                 room.getFees(),
                 room.getTotalRooms(),
+                room.getMaxGuests(),
                 room.getImageBase64());
     }
 }
