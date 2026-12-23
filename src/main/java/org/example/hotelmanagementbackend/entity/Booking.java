@@ -27,7 +27,7 @@ public class Booking {
     @JoinColumn(name = "rooms_id", nullable = false)
     private Room room;
 
-    // စာသားအတိုင်း (PENDING ...) DB ထဲသိမ်း (stored as text, not as a number)
+    // stored as text, not as a number
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingStatus status = BookingStatus.PENDING;

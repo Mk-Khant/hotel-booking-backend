@@ -27,7 +27,6 @@ public class DataInitializer {
             Role receptionistRole = findOrCreateRole("ROLE_RECEPTIONIST");
             Role adminRole = findOrCreateRole("ROLE_ADMIN");
 
-            // Development စမ်းသပ် user တွေ (Phase 6 deploy မှာ ဖယ်ရမယ်)
             // Development-only users; we remove these before deploying in Phase 6
             createUserIfMissing("mary", "12345", "mary@gmail.com", guestRole);
             createUserIfMissing("reception", "reception@123", "reception@gmail.com", receptionistRole);

@@ -15,8 +15,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-// @Component မထည့်ပါဘူး (အကြောင်းရင်း အောက်မှာ)
-// Not annotated with @Component on purpose (see the note below)
+// Created with new in SecurityConfig, not a @Component: otherwise Spring Boot would also
+// register it as a servlet filter and it would run twice per request
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
@@ -35,7 +35,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             try {
-                // Signature နဲ့ သက်တမ်း မှားရင် ဒီမှာ exception ပစ်တယ်
                 Claims claims = jwtService.parse(token);
 
                 List<SimpleGrantedAuthority> authorities = jwtService.extractRoles(claims).stream()
@@ -46,12 +45,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         jwtService.extractUsername(claims), null, authorities);
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                // "ဒီ request က mary ဆီက" လို့ Spring ကို ပြောလိုက်တာ
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
             } catch (JwtException | IllegalArgumentException e) {
-                // Token မှား/သက်တမ်းကုန်: ဘာမှမသတ်မှတ်ဘူး၊ ဆက်သွားတယ်
-                // Spring Security rules က 401 ပေးလိမ့်မယ်
                 SecurityContextHolder.clearContext();
             }
         }

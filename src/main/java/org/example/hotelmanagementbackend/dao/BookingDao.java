@@ -13,9 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface BookingDao extends JpaRepository<Booking, Integer> {
-
-    // ရက်ထပ်နေတဲ့ booking ဘယ်နှစ်ခုရှိလဲ (how many bookings overlap these dates?)
-    // REJECTED booking က အခန်းကို မသုံးတော့လို့ မရေတွက်ဘူး (rejected bookings free the room)
+    // rejected bookings free the room
     @Query("""
         select count(b) from Booking b
         where b.room.id = :roomId
@@ -32,7 +30,6 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
         return countOverlapIgnoring(roomId, checkIn, checkOut, BookingStatus.REJECTED);
     }
 
-    // ရက်ထပ်တဲ့ booking အရေအတွက်ကို အခန်းအမျိုးအစားတစ်ခုချင်းစီအလိုက် (overlapping bookings per room type)
     @Query("""
         select b.room.id, count(b) from Booking b
         where b.status <> :ignored
@@ -44,7 +41,6 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
                                                 @Param("checkOut") LocalDate checkOut,
                                                 @Param("ignored") BookingStatus ignored);
 
-    // roomId -> booking အရေအတွက် (REJECTED မပါ)
     default Map<Integer, Long> countOverlapsPerRoom(LocalDate checkIn, LocalDate checkOut) {
         Map<Integer, Long> result = new HashMap<>();
         for (Object[] row : countOverlapsPerRoomIgnoring(checkIn, checkOut, BookingStatus.REJECTED)) {
@@ -53,7 +49,6 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
         return result;
     }
 
-    // အသက်ရှိနေတဲ့ booking (Pending/Approved ပြီး check-out ရက် မကျော်သေး) ရဲ့ ရက်စွဲတွေ
     // Dates of "active" bookings: not rejected and not checked out yet. Row = [checkIn, checkOut]
     @Query("""
         select b.checkInDate, b.checkOutDate from Booking b
@@ -69,7 +64,6 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
         return findActiveDatesIgnoring(roomId, today, BookingStatus.REJECTED);
     }
 
-    // Admin: booking အားလုံး (all bookings)
     @Query("""
         select new org.example.hotelmanagementbackend.dto.BookingDetailsInfo(
                 b.id, b.customerName, b.roomName, b.checkInDate,
@@ -79,7 +73,6 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
     """)
     List<BookingDetailsInfo> findAllBookingsDetailsInfo();
 
-    // Customer: ကိုယ့် booking ပဲ (own bookings only)
     @Query("""
         select new org.example.hotelmanagementbackend.dto.BookingDetailsInfo(
                 b.id, b.customerName, b.roomName, b.checkInDate,

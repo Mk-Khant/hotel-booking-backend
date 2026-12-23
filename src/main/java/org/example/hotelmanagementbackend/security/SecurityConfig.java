@@ -39,11 +39,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        // Basic Auth ပိတ်၊ CSRF ပိတ် (token သုံးလို့ cookie session မရှိတော့)
         http.httpBasic(AbstractHttpConfigurer::disable);
         http.csrf(AbstractHttpConfigurer::disable);
 
-        // Session မဆောက်ဘူး (stateless)
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.cors(c -> c.configurationSource(request -> {
@@ -56,7 +54,6 @@ public class SecurityConfig {
             return config;
         }));
 
-        // 401 = login မဝင်ထား / token မှား   403 = ဝင်ထားပေမဲ့ ခွင့်မရှိ
         http.exceptionHandling(e -> e
                 .authenticationEntryPoint((request, response, ex) ->
                         writeError(response, 401, "Authentication required: token is missing, invalid or expired"))
@@ -65,22 +62,15 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(c -> c
                 .requestMatchers("/api/auth/**", "/error").permitAll()
-                // Room ကြည့်တာ လူတိုင်း (public)
                 .requestMatchers(HttpMethod.GET, "/api/rooms", "/api/rooms/**").permitAll()
-                // Room ဆောက်/ပြင်/ဖျက် = ADMIN ပဲ
                 .requestMatchers("/api/rooms", "/api/rooms/**").hasRole("ADMIN")
-                // Booking ဆောက်/ကြည့် = login ဝင်ထားသူ အားလုံး (ဘယ်လောက်ကြည့်ရမလဲက controller မှာ ဆုံးဖြတ်တယ်)
                 .requestMatchers(HttpMethod.POST, "/api/bookings").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/bookings").authenticated()
-                // Booking status ပြောင်း = ADMIN နဲ့ RECEPTIONIST
                 .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status").hasAnyRole("ADMIN", "RECEPTIONIST")
-                // Staff စီမံခန့်ခွဲမှု = ADMIN ပဲ
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                // ကျန် booking လုပ်ငန်း (ဖျက်ခြင်း စသည်) = ADMIN ပဲ
                 .requestMatchers("/api/bookings/**").hasRole("ADMIN")
                 .anyRequest().authenticated());
 
-        // ကိုယ့် filter ကို Spring ရဲ့ login filter မတိုင်ခင် ချိတ်
         http.addFilterBefore(new JwtAuthenticationFilter(jwtService),
                 UsernamePasswordAuthenticationFilter.class);
 

@@ -13,11 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// Spring မလို၊ DB မလို၊ Docker မလို: ပြီးမြန်တဲ့ unit test
-// Plain unit test: no Spring, no database, no Docker
 class JwtServiceTest {
-
-    // base64 ပြောင်းထားတဲ့ 32 byte secret (a base64-encoded 32-byte secret, test only)
     private static final String SECRET = base64("0123456789abcdef0123456789abcdef");
     private static final String OTHER_SECRET = base64("ABCDEF0123456789ABCDEF0123456789");
 
@@ -61,7 +57,7 @@ class JwtServiceTest {
     void tamperedTokenIsRejected() {
         String token = jwtService.generateToken("mary", List.of("ROLE_GUEST"));
 
-        // payload ထဲက စာလုံးတစ်လုံး ပြောင်း (change one character inside the payload part)
+        // change one character inside the payload part
         int index = token.indexOf('.') + 5;
         char original = token.charAt(index);
         char changed = original == 'A' ? 'B' : 'A';

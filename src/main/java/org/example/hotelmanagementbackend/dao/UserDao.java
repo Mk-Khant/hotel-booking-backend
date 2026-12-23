@@ -11,6 +11,5 @@ public interface UserDao extends JpaRepository<User, Integer> {
 
     boolean existsByUsername(String username);
 
-    // role နာမည်နဲ့ user တွေ ရှာ (users that have the given role)
     List<User> findByRoles_RoleNameOrderByUsernameAsc(String roleName);
 }

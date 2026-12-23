@@ -34,16 +34,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Integration test: Postgres အစစ်ကို Docker ထဲမှာ ဖွင့် (Testcontainers), Flyway V1..V8 run,
-// ပြီးတော့ HTTP request တွေနဲ့ app တစ်ခုလုံးကို စစ်တယ်။
 // Real PostgreSQL in Docker (Testcontainers) + real Flyway + the full Spring app, driven through HTTP requests.
-// ဒီ test က သူ့ကိုယ်ပိုင် DB သုံးတာမို့ မင်းရဲ့ docker compose DB ကို လုံးဝ မထိဘူး။
 // It uses its own throw-away database and never touches your docker compose data.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
 class HotelFlowIntegrationTest {
-
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
 
@@ -52,7 +48,7 @@ class HotelFlowIntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-        // test အတွက်ပဲ သုံးတဲ့ အတုသော့ (a fake key used only in tests, 32 bytes)
+        // a fake key used only in tests, 32 bytes
         registry.add("app.jwt.secret", () -> Base64.getEncoder()
                 .encodeToString("integration-test-secret-key-32by".getBytes(StandardCharsets.UTF_8)));
     }
@@ -69,8 +65,6 @@ class HotelFlowIntegrationTest {
 
     private final LocalDate checkIn = LocalDate.now().plusDays(30);
     private final LocalDate checkOut = checkIn.plusDays(2);
-
-    // ---------- helpers ----------
 
     private String unique(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
@@ -90,10 +84,9 @@ class HotelFlowIntegrationTest {
     }
 
     private String adminToken() throws Exception {
-        return login("admin", "admin@123"); // DataInitializer က ဖန်တီးပေးတဲ့ dev admin
+        return login("admin", "admin@123");
     }
 
-    // register + login => token
     private String newGuestToken() throws Exception {
         String username = unique("guest");
         mvc.perform(post("/api/auth/register")
@@ -160,8 +153,6 @@ class HotelFlowIntegrationTest {
                 .header(AUTH, token));
     }
 
-    // ---------- tests ----------
-
     @Test
     @DisplayName("Flyway applied every migration (V1 to V8) on a real PostgreSQL")
     void flywayAppliedAllMigrations() {
@@ -176,15 +167,13 @@ class HotelFlowIntegrationTest {
     void fullBookingFlow() throws Exception {
         String admin = adminToken();
         String guest = newGuestToken();
-        String room = createRoom(admin, 1); // ဒီအမျိုးအစားက အခန်း ၁ ခန်းပဲ
+        String room = createRoom(admin, 1);
 
         book(guest, room).andExpect(status().isCreated());
 
-        // ရက်တူတူ ထပ်ယူရင် အခန်းပြည့်နေပြီ (same dates again: no room left)
         book(guest, room).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(containsString("no " + room)));
 
-        // Availability search က 0 ပြမယ် (public endpoint, no token)
         mvc.perform(get("/api/rooms/available")
                         .param("checkIn", checkIn.toString())
                         .param("checkOut", checkOut.toString())
@@ -192,15 +181,13 @@ class HotelFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].availableRooms").value(0));
 
-        // Guest က ကိုယ်တိုင် approve မလုပ်နိုင် (a guest cannot approve)
         int bookingId = bookingIdOf(room, admin);
         setStatus(guest, bookingId, "APPROVED").andExpect(status().isForbidden());
 
-        // Admin approve => 200, ထပ်ပြောင်းရင် 409 (decided bookings are final)
+        // decided bookings are final
         setStatus(admin, bookingId, "APPROVED").andExpect(status().isOk());
         setStatus(admin, bookingId, "REJECTED").andExpect(status().isConflict());
 
-        // Guest ကိုယ့် booking မှာ APPROVED မြင်ရမယ်
         mvc.perform(get("/api/bookings").header(AUTH, guest))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -274,9 +261,7 @@ class HotelFlowIntegrationTest {
         String guestB = newGuestToken();
         String room = createRoom(admin, 5);
 
-        // token မပါ => 401
         mvc.perform(get("/api/bookings")).andExpect(status().isUnauthorized());
-        // Guest က room ဆောက်၊ staff စာရင်းကြည့် မရ => 403
         mvc.perform(multipart("/api/rooms")
                         .param("roomName", unique("Hack"))
                         .param("roomDescription", "x")
@@ -285,7 +270,6 @@ class HotelFlowIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/staff").header(AUTH, guestA)).andExpect(status().isForbidden());
 
-        // ကိုယ့် booking ပဲမြင် (each guest sees only own bookings)
         book(guestA, room).andExpect(status().isCreated());
         book(guestB, room).andExpect(status().isCreated());
         mvc.perform(get("/api/bookings").header(AUTH, guestA))
@@ -310,12 +294,10 @@ class HotelFlowIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         int staffId = objectMapper.readTree(created).get("id").asInt();
 
-        // Receptionist က approve လုပ်နိုင်
         String receptionist = login(username, STRONG_PASSWORD);
         book(guest, room).andExpect(status().isCreated());
         setStatus(receptionist, bookingIdOf(room, admin), "APPROVED").andExpect(status().isOk());
 
-        // Admin က ပိတ်လိုက်ရင် login မဝင်နိုင်တော့ (403)
         mvc.perform(put("/api/admin/staff/{id}/enabled", staffId)
                         .param("value", "false")
                         .header(AUTH, admin))

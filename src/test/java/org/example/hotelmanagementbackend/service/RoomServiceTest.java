@@ -29,7 +29,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RoomServiceTest {
-
     @Mock
     private RoomDao roomDao;
     @Mock
@@ -40,8 +39,6 @@ class RoomServiceTest {
 
     private final LocalDate checkIn = LocalDate.now().plusDays(10);
     private final LocalDate checkOut = checkIn.plusDays(2);
-
-    // ---------- helpers ----------
 
     private Room room(int id, String name, int totalRooms, int maxGuests) {
         Room room = new Room(name, "description", 100, totalRooms, maxGuests, null);
@@ -54,14 +51,11 @@ class RoomServiceTest {
         assertEquals(expected, ex.getStatusCode().value());
     }
 
-    // ရက်ထပ်နေတဲ့ booking တစ်ခုချင်းစီရဲ့ [checkIn, checkOut] row (one row per active booking)
     private List<Object[]> activeBookings(int count) {
         return java.util.stream.IntStream.range(0, count)
                 .mapToObj(i -> new Object[]{checkIn, checkOut})
                 .toList();
     }
-
-    // ---------- findAvailableRooms ----------
 
     @Test
     @DisplayName("availableRooms = total rooms - overlapping bookings")
@@ -129,8 +123,6 @@ class RoomServiceTest {
                 LocalDate.now().minusDays(1), checkOut, null, null));
     }
 
-    // ---------- deleteRoomById (guard) ----------
-
     @Test
     @DisplayName("409 when deleting a room type that still has active bookings")
     void cannotDeleteRoomWithActiveBookings() {
@@ -159,8 +151,6 @@ class RoomServiceTest {
 
         assertStatus(404, () -> roomService.deleteRoomById(1));
     }
-
-    // ---------- updateRoom (room count guard) ----------
 
     @Test
     @DisplayName("409 when lowering the room count below the bookings that overlap")

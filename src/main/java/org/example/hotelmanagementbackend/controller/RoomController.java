@@ -51,7 +51,6 @@ public class RoomController {
         return roomService.findAllRoomDetailsInfo();
     }
 
-    // ရက်အလိုက် အခန်းကျန်ရှာ (public): GET /api/rooms/available?checkIn=2026-12-24&checkOut=2026-12-26
     @GetMapping("/available")
     public List<RoomDetailsInfo> getAvailableRooms(
             @RequestParam("checkIn") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,

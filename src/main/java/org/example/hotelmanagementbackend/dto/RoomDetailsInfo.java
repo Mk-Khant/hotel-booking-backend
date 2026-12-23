@@ -20,7 +20,7 @@ public class RoomDetailsInfo {
     int totalRooms;
     int maxGuests;
     String imageBase64;
-    // ရက်အလိုက် ရှာတဲ့အခါပဲ တန်ဖိုးပါမယ် (only filled by the availability search, otherwise null)
+    // only filled by the availability search, otherwise null
     Integer availableRooms;
 
     public RoomDetailsInfo(int roomId,
@@ -39,7 +39,6 @@ public class RoomDetailsInfo {
         this.imageBase64 = imageBase64 != null ? Base64.getEncoder().encodeToString(imageBase64) : null;
     }
 
-    // One place that converts Room entity -> DTO
     public static RoomDetailsInfo from(Room room) {
         return new RoomDetailsInfo(
                 room.getId(),

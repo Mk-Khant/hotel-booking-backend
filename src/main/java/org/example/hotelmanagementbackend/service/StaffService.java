@@ -14,11 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
-// Admin က Receptionist အကောင့်တွေ စီမံခန့်ခွဲဖို့ (admin manages receptionist accounts)
 @Service
 @RequiredArgsConstructor
 public class StaffService {
-
     private static final String RECEPTIONIST = "ROLE_RECEPTIONIST";
 
     private final UserDao userDao;
@@ -54,7 +52,6 @@ public class StaffService {
         User user = userDao.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Staff account not found with id: " + id));
-        // Receptionist ကိုပဲ ပြောင်းခွင့်ရှိ (admin ကိုယ်တိုင်၊ guest တွေကို မထိ)
         boolean isReceptionist = user.getRoles().stream()
                 .anyMatch(r -> RECEPTIONIST.equals(r.getRoleName()));
         if (!isReceptionist) {

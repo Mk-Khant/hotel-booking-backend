@@ -21,8 +21,6 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-    // ResponseStatusException အားလုံး (409, 400, 404 ...) ကို { message, code, timestamp } ပုံစံနဲ့ ပြန်မယ်
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> handleKnown(ResponseStatusException ex) {
         int status = ex.getStatusCode().value();
@@ -30,8 +28,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(new ApiError(ex.getReason(), status, LocalDateTime.now()));
     }
 
-    // Username/password မှားရင် (wrong login)
-    // username လား password လား မပြောဘူး၊ တိုက်ခိုက်သူကို အကြောင်းမပေးဖို့
     // We don't say which one was wrong, so attackers learn nothing
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleBadCredentials(BadCredentialsException ex) {
@@ -40,7 +36,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 new ApiError("Invalid username or password", status, LocalDateTime.now()));
     }
 
-    // Admin က ပိတ်ထားတဲ့ account (a disabled account tries to log in)
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<ApiError> handleDisabled(DisabledException ex) {
         int status = HttpStatus.FORBIDDEN.value();

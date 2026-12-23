@@ -7,18 +7,10 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
-formData.append("roomName", e.target.roomName.value);
-    formData.append("roomDescription", e.target.roomDescription.value);
-    formData.append("fees", e.target.fees.value);
-    formData.append("imageBase64", e.target.image.files[0]);
- */
-
 @Entity
 @Getter
 @Setter
 public class Room {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -28,14 +20,12 @@ public class Room {
     private double fees;
     private byte[] imageBase64;
 
-    // ဒီအမျိုးအစား အခန်း စုစုပေါင်း အရေအတွက် (how many rooms of this type the hotel has)
+    // how many rooms of this type the hotel has
     @Column(name = "total_rooms", nullable = false)
     private int totalRooms = 10;
 
-    // အခန်းတစ်ခုမှာ ဧည့်သည် ဘယ်နှယောက်အထိ နေလို့ရလဲ (guests one room can hold)
     @Column(name = "max_guests", nullable = false)
     private int maxGuests = 2;
-
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = true)
@@ -43,7 +33,6 @@ public class Room {
 
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Booking> bookings = new ArrayList<>();
-
 
     public Room() {}
 

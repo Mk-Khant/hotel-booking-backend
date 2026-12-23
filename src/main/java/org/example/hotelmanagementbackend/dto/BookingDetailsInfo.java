@@ -1,12 +1,4 @@
 package org.example.hotelmanagementbackend.dto;
-/*
-bookingId?:number;
-    customerName:string;
-    roomName:string;
-    checkInDate:Date;
-    checkOutDate:Date;
-    imageBase64:string;
- */
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

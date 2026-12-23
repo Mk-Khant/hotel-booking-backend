@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class RoomService {
-
     private final RoomDao roomDao;
     private final BookingDao bookingDao;
 
@@ -50,7 +49,6 @@ public class RoomService {
     public RoomDetailsInfo updateRoom(Integer roomId, String roomName, String roomDescription,
                                       double fees, int totalRooms, int maxGuests, MultipartFile image) throws IOException {
         Room room = findRoomById(roomId);
-        // အခန်းအရေအတွက် လျှော့မယ်ဆိုရင် ရှိပြီးသား booking တွေထက် မနည်းစေရ
         // Do not allow fewer rooms than the bookings that already overlap on the same dates
         if (totalRooms < room.getTotalRooms()) {
             int needed = maxConcurrentBookings(bookingDao.findActiveDates(roomId, LocalDate.now()));
@@ -76,7 +74,6 @@ public class RoomService {
         if (!roomDao.existsById(id)) {
             throw new RoomNotFoundException(id);
         }
-        // အသက်ရှိနေတဲ့ booking ရှိရင် မဖျက်ခွင့်ပေးဘူး (guard: block deleting a room with active bookings)
         int active = bookingDao.findActiveDates(id, LocalDate.now()).size();
         if (active > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -95,7 +92,6 @@ public class RoomService {
                 .collect(Collectors.toList());
     }
 
-    // ရက်အလိုက် အခန်းကျန် ရှာ: အမျိုးအစားတစ်ခုချင်းစီမှာ availableRooms = စုစုပေါင်း - ရက်ထပ်တဲ့ booking
     // Availability search: availableRooms = total rooms - overlapping bookings (never below 0)
     @Transactional(readOnly = true)
     public List<RoomDetailsInfo> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, String roomName, Integer guests) {
@@ -118,7 +114,6 @@ public class RoomService {
         return roomDao.findAll().stream()
                 .filter(room -> keyword.isEmpty()
                         || (room.getRoomName() != null && room.getRoomName().toLowerCase().contains(keyword)))
-                // ဧည့်သည်အရေအတွက်ကို မဆန့်တဲ့ အခန်းကို ဖယ် (skip rooms that cannot hold this many guests)
                 .filter(room -> guests == null || room.getMaxGuests() >= guests)
                 .map(room -> {
                     RoomDetailsInfo info = RoomDetailsInfo.from(room);
@@ -149,7 +144,7 @@ public class RoomService {
         return rooms;
     }
 
-    // တစ်ရက်တည်းမှာ ထပ်နေတဲ့ booking အများဆုံး အရေအတွက် (the most bookings that overlap on one day)
+    // the most bookings that overlap on one day
     private int maxConcurrentBookings(List<Object[]> rows) {
         LocalDate today = LocalDate.now();
         int max = 0;
@@ -170,7 +165,6 @@ public class RoomService {
         return max;
     }
 
-    // image is optional: null when no file was uploaded
     private byte[] toBytes(MultipartFile file) throws IOException {
         return (file != null && !file.isEmpty()) ? file.getBytes() : null;
     }

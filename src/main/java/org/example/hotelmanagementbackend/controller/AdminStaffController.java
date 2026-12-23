@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// ADMIN ပဲ သုံးခွင့်ရှိ (SecurityConfig မှာ /api/admin/** = ADMIN)
 // Only ADMIN may call these (see SecurityConfig: /api/admin/** = ADMIN)
 @RestController
 @RequestMapping("/api/admin/staff")

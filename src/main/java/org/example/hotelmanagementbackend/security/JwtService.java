@@ -14,7 +14,6 @@ import java.util.List;
 
 @Service
 public class JwtService {
-
     private final SecretKey key;
     private final long expirationMs;
 
@@ -34,7 +33,6 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    // Token ထုတ် (create a signed token)
     public String generateToken(String username, Collection<String> roles) {
         Date now = new Date();
         return Jwts.builder()
@@ -46,7 +44,6 @@ public class JwtService {
                 .compact();
     }
 
-    // Token စစ် (signature နဲ့ သက်တမ်း မှားရင် JwtException ပစ်တယ်)
     // Verify; throws JwtException if the signature is wrong or the token expired
     public Claims parse(String token) {
         return Jwts.parser()

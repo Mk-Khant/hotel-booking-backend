@@ -14,7 +14,6 @@ import java.util.Set;
 @Setter
 @Table(name = "users")
 public class User {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -24,7 +23,6 @@ public class User {
     private String email;
     private String phoneNumber;
 
-    // false ဆိုရင် login မဝင်နိုင် (a disabled account cannot log in)
     @Column(nullable = false)
     private boolean enabled = true;
 
@@ -46,8 +44,6 @@ public class User {
         this.phoneNumber = phoneNumber;
     }
 
-
-
     public void addRole(Role role){
         roles.add(role);
     }
@@ -61,6 +57,4 @@ public class User {
         bookings.add(booking);
         booking.setUser(this);
     }
-
-
 }

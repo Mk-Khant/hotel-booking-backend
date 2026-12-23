@@ -29,11 +29,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// DAO တွေကို Mockito နဲ့ အတု (mock) လုပ်ပြီး service ရဲ့ စည်းမျဉ်းတွေကိုပဲ စစ်တယ်
-// The DAOs are mocked, so these tests check only the business rules of BookingService
 @ExtendWith(MockitoExtension.class)
 class BookingServiceTest {
-
     @Mock
     private BookingDao bookingDao;
     @Mock
@@ -46,8 +43,6 @@ class BookingServiceTest {
 
     private final LocalDate checkIn = LocalDate.now().plusDays(10);
     private final LocalDate checkOut = checkIn.plusDays(2);
-
-    // ---------- helpers ----------
 
     private Room roomWithTotal(int totalRooms) {
         Room room = new Room("Single Room", "A quiet room", 100, totalRooms, 2, null);
@@ -74,8 +69,6 @@ class BookingServiceTest {
         assertEquals(expected, ex.getStatusCode().value());
         return ex;
     }
-
-    // ---------- createBooking ----------
 
     @Test
     @DisplayName("A booking is created as PENDING when a room is still free")
@@ -171,8 +164,6 @@ class BookingServiceTest {
                 bookingService.createBooking("ghost", "Ghost", "Single Room", checkIn, checkOut, receipt()));
     }
 
-    // ---------- updateBookingStatus ----------
-
     @Test
     @DisplayName("A PENDING booking can be approved (any letter case)")
     void approvesPendingBooking() {
@@ -225,8 +216,6 @@ class BookingServiceTest {
 
         assertStatus(404, () -> bookingService.updateBookingStatus(99, "APPROVED"));
     }
-
-    // ---------- deleteBookingById ----------
 
     @Test
     @DisplayName("Deleting an existing booking calls the DAO")
