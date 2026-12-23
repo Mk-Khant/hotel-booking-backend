@@ -53,6 +53,22 @@ public interface BookingDao extends JpaRepository<Booking, Integer> {
         return result;
     }
 
+    // အသက်ရှိနေတဲ့ booking (Pending/Approved ပြီး check-out ရက် မကျော်သေး) ရဲ့ ရက်စွဲတွေ
+    // Dates of "active" bookings: not rejected and not checked out yet. Row = [checkIn, checkOut]
+    @Query("""
+        select b.checkInDate, b.checkOutDate from Booking b
+        where b.room.id = :roomId
+          and b.status <> :ignored
+          and b.checkOutDate >= :today
+    """)
+    List<Object[]> findActiveDatesIgnoring(@Param("roomId") Integer roomId,
+                                           @Param("today") LocalDate today,
+                                           @Param("ignored") BookingStatus ignored);
+
+    default List<Object[]> findActiveDates(Integer roomId, LocalDate today) {
+        return findActiveDatesIgnoring(roomId, today, BookingStatus.REJECTED);
+    }
+
     // Admin: booking အားလုံး (all bookings)
     @Query("""
         select new org.example.hotelmanagementbackend.dto.BookingDetailsInfo(

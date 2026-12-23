@@ -50,6 +50,16 @@ public class RoomService {
     public RoomDetailsInfo updateRoom(Integer roomId, String roomName, String roomDescription,
                                       double fees, int totalRooms, MultipartFile image) throws IOException {
         Room room = findRoomById(roomId);
+        // အခန်းအရေအတွက် လျှော့မယ်ဆိုရင် ရှိပြီးသား booking တွေထက် မနည်းစေရ
+        // Do not allow fewer rooms than the bookings that already overlap on the same dates
+        if (totalRooms < room.getTotalRooms()) {
+            int needed = maxConcurrentBookings(bookingDao.findActiveDates(roomId, LocalDate.now()));
+            if (totalRooms < needed) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Cannot set the number of rooms to %d: up to %d bookings overlap on the same dates. Reject some bookings first or keep at least %d rooms."
+                                .formatted(totalRooms, needed, needed));
+            }
+        }
         room.setRoomName(roomName);
         room.setRoomDescription(roomDescription);
         room.setFees(fees);
@@ -64,6 +74,13 @@ public class RoomService {
     public void deleteRoomById(Integer id) {
         if (!roomDao.existsById(id)) {
             throw new RoomNotFoundException(id);
+        }
+        // အသက်ရှိနေတဲ့ booking ရှိရင် မဖျက်ခွင့်ပေးဘူး (guard: block deleting a room with active bookings)
+        int active = bookingDao.findActiveDates(id, LocalDate.now()).size();
+        if (active > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This room type has %d active booking(s) and cannot be deleted. Reject those bookings first or wait until the guests have checked out."
+                            .formatted(active));
         }
         roomDao.deleteById(id);
     }
@@ -127,6 +144,27 @@ public class RoomService {
                     .collect(Collectors.toList());
         }
         return rooms;
+    }
+
+    // တစ်ရက်တည်းမှာ ထပ်နေတဲ့ booking အများဆုံး အရေအတွက် (the most bookings that overlap on one day)
+    private int maxConcurrentBookings(List<Object[]> rows) {
+        LocalDate today = LocalDate.now();
+        int max = 0;
+        for (Object[] a : rows) {
+            LocalDate start = (LocalDate) a[0];
+            LocalDate day = start.isBefore(today) ? today : start;
+            int count = 0;
+            for (Object[] b : rows) {
+                LocalDate in = (LocalDate) b[0];
+                LocalDate out = (LocalDate) b[1];
+                // in <= day < out
+                if (!in.isAfter(day) && out.isAfter(day)) {
+                    count++;
+                }
+            }
+            max = Math.max(max, count);
+        }
+        return max;
     }
 
     // image is optional: null when no file was uploaded
