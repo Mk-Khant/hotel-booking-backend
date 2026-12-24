@@ -5,6 +5,7 @@ import org.example.hotelmanagementbackend.dao.RoleDao;
 import org.example.hotelmanagementbackend.dao.UserDao;
 import org.example.hotelmanagementbackend.entity.Role;
 import org.example.hotelmanagementbackend.entity.User;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,16 +22,23 @@ public class DataInitializer {
     private final TransactionTemplate tx;
 
     @Bean
-    public ApplicationRunner seedData() {
+    public ApplicationRunner seedData(
+            @Value("${app.seed.enabled}") boolean seedEnabled,
+            @Value("${app.seed.guest-password}") String guestPassword,
+            @Value("${app.seed.reception-password}") String receptionPassword,
+            @Value("${app.seed.admin-password}") String adminPassword) {
         return args -> tx.executeWithoutResult(status -> {
             Role guestRole = findOrCreateRole("ROLE_GUEST");
             Role receptionistRole = findOrCreateRole("ROLE_RECEPTIONIST");
             Role adminRole = findOrCreateRole("ROLE_ADMIN");
 
-            // Development-only users; we remove these before deploying in Phase 6
-            createUserIfMissing("mary", "12345", "mary@gmail.com", guestRole);
-            createUserIfMissing("reception", "reception@123", "reception@gmail.com", receptionistRole);
-            createUserIfMissing("admin", "admin@123", "admin@gmail.com", adminRole);
+            // Demo accounts. Passwords come from environment variables; the defaults are for local development only
+            if (!seedEnabled) {
+                return;
+            }
+            createUserIfMissing("mary", guestPassword, "mary@gmail.com", guestRole);
+            createUserIfMissing("reception", receptionPassword, "reception@gmail.com", receptionistRole);
+            createUserIfMissing("admin", adminPassword, "admin@gmail.com", adminRole);
         });
     }
 
